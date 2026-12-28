@@ -255,6 +255,23 @@ figcaption{font-size:12px;color:var(--ink-2);padding:8px 12px;line-height:1.5}fi
 .honk{position:absolute;left:0;top:0;transform:translate(-50%,calc(-100% - 150px));font-family:var(--font-display);font-weight:800;font-size:22px;color:var(--orange);text-shadow:0 2px 0 #fff,0 0 12px #fff;animation:honkup 1.1s ease-out forwards;pointer-events:none;white-space:nowrap}
 @keyframes honkup{from{opacity:0;transform:translate(-50%,calc(-100% - 140px)) scale(.7)}25%{opacity:1;transform:translate(-50%,calc(-100% - 165px)) scale(1.15)}to{opacity:0;transform:translate(-50%,calc(-100% - 200px)) scale(1)}}
 body.inside #greet,body.paging #greet{display:none}
+
+.fc-tog{display:none}
+@media (max-width:640px){
+ .lbl{font-size:11.5px;padding:4px 8px 4px 5px;gap:4px;border-radius:10px}.lbl .no{min-width:17px;height:17px;font-size:10px;border-radius:6px}.lbl.core{font-size:12.5px;padding:5px 9px 5px 6px}
+ .hud-right .chip:first-child{display:none}
+ #fixCard{position:absolute;left:12px;right:12px;width:auto;top:auto;bottom:calc(env(safe-area-inset-bottom,0px) + 70px);max-height:46vh;padding:14px 16px;transition:max-height .3s}
+ #fixCard.min{max-height:56px;overflow:hidden}#fixCard.min>*:not(.fc-t):not(.fc-tog){display:none}
+ .fc-tog{display:block;position:absolute;top:8px;right:10px;width:40px;height:40px;border:0;border-radius:50%;background:var(--mist)}
+ .fc-tog::before{content:"";position:absolute;left:50%;top:50%;width:10px;height:10px;border-right:2.5px solid var(--ink-2);border-bottom:2.5px solid var(--ink-2);transform:translate(-50%,-70%) rotate(45deg)}
+ #fixCard.min .fc-tog::before{transform:translate(-50%,-30%) rotate(-135deg)}
+ #fixCard .fc-t{padding-right:44px;line-height:1.3}
+ #inUI .bar{gap:8px}#inBack{padding:10px 14px}#inUI .ttl{padding:8px 12px}#inUI .ttl b{font-size:16px}
+ #inPresets{max-width:100%;overflow-x:auto;flex-wrap:nowrap;scrollbar-width:none}#inPresets button{flex:none}
+ #inSpots{bottom:calc(env(safe-area-inset-bottom,0px) + 10px)}
+ .rp-h h2{font-size:24px}.rp-kpi b{font-size:22px}.rp-sec{padding:14px 16px}
+ #greet .gb{width:min(330px,calc(100vw - 24px))}
+}
 </style>
 </head>
 <body>
@@ -460,7 +477,8 @@ function kColor(k){if(!k)return null;const t=k/100;let r,g,b;
 /* ================= THREE (realistic grid city) ================= */
 const canvas=$('#scene');
 const renderer=new THREE.WebGLRenderer({canvas,antialias:true,alpha:true});
-renderer.setPixelRatio(Math.min(2,window.devicePixelRatio||1));
+const MOBILE=matchMedia('(max-width: 700px), (pointer: coarse)').matches;
+renderer.setPixelRatio(Math.min(MOBILE?1.5:2,window.devicePixelRatio||1));
 renderer.shadowMap.enabled=true;renderer.shadowMap.type=THREE.PCFSoftShadowMap;
 const scene=new THREE.Scene();scene.fog=new THREE.Fog(0x8DB4E2,70,150);
 const camera=new THREE.PerspectiveCamera(36,1,.1,320);
@@ -472,7 +490,7 @@ controls.minDistance=8;controls.maxDistance=85;controls.maxPolarAngle=Math.PI*.4
 
 const hemi=new THREE.HemisphereLight(0xEAF2FF,0xB9C4D2,.62);scene.add(hemi);
 const sun=new THREE.DirectionalLight(0xFFF1DE,.95);sun.position.set(22,38,14);sun.castShadow=true;
-sun.shadow.mapSize.set(2048,2048);Object.assign(sun.shadow.camera,{left:-24,right:24,top:24,bottom:-24,near:1,far:110});sun.shadow.bias=-.0005;sun.shadow.normalBias=.02;
+sun.shadow.mapSize.set(MOBILE?1024:2048,MOBILE?1024:2048);Object.assign(sun.shadow.camera,{left:-24,right:24,top:24,bottom:-24,near:1,far:110});sun.shadow.bias=-.0005;sun.shadow.normalBias=.02;
 scene.add(sun);const amb=new THREE.AmbientLight(0xffffff,.16);scene.add(amb);
 
 const C={orange:0xF2861F,blue:0x1D5DAE,white:0xF7F7F5,ink:0x23272E,asphalt:0x3A3E45,walk:0xC9CBCE,curb:0xE4E5E7,grass:0x7FA35F,grassD:0x6A8F4E,pave:0xD8D2C6,concrete:0xBFC2C6,trunk:0x6B4B33,leaf:0x5E8C46,leaf2:0x739F52,glassD:0x2E4256,metal:0x9AA3AD,brick:0xA9583E};
@@ -845,10 +863,10 @@ function select(i){endGreet&&GREET.v&&endGreet();
  o.dk.scrollIntoView({block:'nearest',inline:'center',behavior:'smooth'});
  const p=o.g.position,mobile=innerWidth<=640,wide=innerWidth>900;
  const dir=new THREE.Vector3(.62,0,.78);
- const dist=d.core?29:25;const off=new THREE.Vector3(dir.x*dist*.72,dist*.9,dir.z*dist*.72).multiplyScalar(mobile?1.25:1);
+ const dist=d.core?29:25;const off=new THREE.Vector3(dir.x*dist*.72,dist*.9,dir.z*dist*.72).multiplyScalar(mobile?1.35:1);
  const side=new THREE.Vector3(-dir.z,0,dir.x);// keep the block clear of the side panel
  const shift=wide?side.clone().multiplyScalar(-3.4):new THREE.Vector3();
- const tgt=p.clone().add(new THREE.Vector3(0,o.top*.35-(mobile?3:0),0)).add(shift);
+ const tgt=p.clone().add(new THREE.Vector3(0,o.top*.35,0)).add(shift).add(mobile?dir.clone().multiplyScalar(9):new THREE.Vector3());
  flyTo(tgt.clone().add(off),tgt);
 }
 function closePanel(){panel.classList.remove('open');cur=-1;D.forEach(x=>{x.lbl.classList.remove('active');x.dk.classList.remove('active')});flyTo(HOME.pos,HOME.tgt)}
@@ -881,7 +899,7 @@ function pick(e){const r=canvas.getBoundingClientRect();mouse.set((e.clientX-r.l
 canvas.addEventListener('pointermove',e=>{if(e.pointerType!=='mouse'||IN.active)return;hover=pick(e);canvas.style.cursor=(hover>=0||vehicleAt(e))?'pointer':'grab'});
 canvas.addEventListener('pointerdown',e=>{downAt=[e.clientX,e.clientY];userAct();fly=null});
 canvas.addEventListener('pointerup',e=>{if(!downAt||IN.active){downAt=null;return}const m=Math.hypot(e.clientX-downAt[0],e.clientY-downAt[1]);downAt=null;if(m<6){const veh=vehicleAt(e);if(veh){greetVehicle(veh);return}endGreet();const i=pick(e);if(i>=0)select(i)}});
-function resize(){const w=innerWidth,h=innerHeight;const far=w/h<.8?1.45:1;HOME.pos.set(26*far,30*far,34*far);if(cur<0&&!fly)camera.position.copy(HOME.pos);renderer.setSize(w,h,false);camera.aspect=w/h;camera.fov=w<640?50:38;camera.updateProjectionMatrix()}
+function resize(){const w=innerWidth,h=innerHeight;if(w/h<.8){HOME.pos.set(12,60,34);HOME.tgt.set(0,0,2.5)}else{HOME.pos.set(26,30,34);HOME.tgt.set(0,0,1)}if(cur<0&&!fly&&!document.body.classList.contains('inside')){camera.position.copy(HOME.pos);controls.target.copy(HOME.tgt)}renderer.setSize(w,h,false);camera.aspect=w/h;camera.fov=w<640?50:38;camera.updateProjectionMatrix()}
 addEventListener('resize',resize);resize();
 /* ================= INTERIORS (walk-in scenes) ================= */
 if(THREE.RectAreaLightUniformsLib)THREE.RectAreaLightUniformsLib.init();
@@ -1181,15 +1199,15 @@ function buildInterior(id){
 
 /* ---- overlay UI ---- */
 const inUI=$('#inUI');
-function fixCard(f){const c=$('#fixCard');
- if(!f){c.innerHTML=`<b class="fc-t">點燈具看規格</b><p>點天花板或地面上的燈具，就能看這盞燈的用途、建議參數，並直接調整。</p>${refList(IN.active)}`;return}
+function fixCard(f){const c=$('#fixCard');c.classList.toggle('min',!f&&innerWidth<=640);
+ if(!f){c.innerHTML=`<button class="fc-tog" aria-label="展開或收合"></button><b class="fc-t">點燈具看規格</b><p>點天花板或地面上的燈具，就能看這盞燈的用途、建議參數，並直接調整。</p>${refList(IN.active)}`;c.querySelector('.fc-tog').onclick=()=>c.classList.toggle('min');return}
  const info=FIX[f.kind];
- c.innerHTML=`<b class="fc-t">${info.name}</b><p>${info.desc}</p><div class="fc-s">${info.specs.map(s=>`<div><b>${s[0]}</b><small>${s[1]}</small></div>`).join('')}</div>
+ c.innerHTML=`<button class="fc-tog" aria-label="展開或收合"></button><b class="fc-t">${info.name}</b><p>${info.desc}</p><div class="fc-s">${info.specs.map(s=>`<div><b>${s[0]}</b><small>${s[1]}</small></div>`).join('')}</div>
   <div class="fc-row"><span>開關</span><button data-a="on" class="${f.on?'on':''}">${f.on?'開':'關'}</button></div>
   <div class="fc-row"><span>色溫</span>${CCTS.map(k=>`<button data-a="cct" data-v="${k}" class="${f.cct===k?'on':''}">${k}K</button>`).join('')}</div>
   <div class="fc-row"><span>亮度</span>${LVS.map(([v,l])=>`<button data-a="lv" data-v="${v}" class="${f.lv===v?'on':''}">${l}</button>`).join('')}</div>
   ${info.ctl.includes('beam')?`<div class="fc-row"><span>光束角</span>${BEAMS.map(b=>`<button data-a="beam" data-v="${b}" class="${f.angle===b?'on':''}">${b}°</button>`).join('')}</div>`:''}
-  <label class="fc-all"><input type="checkbox" id="fcAll"> 同類燈具一起調整</label>${info.ref&&REFS[info.ref]?`<a class="fc-ref" href="${REFS[info.ref][0][2]}" target="_blank" rel="noopener">舞光官網參考：${REFS[info.ref][0][0]} ↗</a>`:''}<div class="note">${NOTE}</div>`;
+  <label class="fc-all"><input type="checkbox" id="fcAll"> 同類燈具一起調整</label>${info.ref&&REFS[info.ref]?`<a class="fc-ref" href="${REFS[info.ref][0][2]}" target="_blank" rel="noopener">舞光官網參考：${REFS[info.ref][0][0]} ↗</a>`:''}<div class="note">${NOTE}</div>`;c.querySelector('.fc-tog').onclick=()=>c.classList.toggle('min');
  c.querySelectorAll('.fc-row button').forEach(b=>b.onclick=()=>{const all=$('#fcAll')&&$('#fcAll').checked;const list=all?IN.scene.userData.fixtures.filter(x=>x.kind===f.kind):[f];
   list.forEach(x=>{const a=b.dataset.a;if(a==='on')x.on=!f.on;if(a==='cct')x.cct=+b.dataset.v;if(a==='lv')x.lv=+b.dataset.v;if(a==='beam')x.angle=+b.dataset.v;applyFix(x)});const keep=all;fixCard(f);if(keep)$('#fcAll').checked=true})}
 function selectFix(f){const prev=IN.sel;IN.sel=f;if(prev)applyFix(prev);if(f)applyFix(f);fixCard(f)}
