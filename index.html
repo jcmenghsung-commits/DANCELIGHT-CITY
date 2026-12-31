@@ -187,6 +187,12 @@ button{font:inherit;color:inherit;cursor:pointer}
 .enter.b{background:var(--blue);box-shadow:0 6px 16px rgba(29,93,174,.3)}
 .enter-note{font-size:12px;color:var(--ink-2);margin-top:6px;line-height:1.6}
 body.inside .kpis,body.inside .ticker,body.inside .dock,body.inside .intro,body.inside .panel,body.inside #labels,body.inside .hud{display:none}
+#spaceView{position:fixed;inset:0;z-index:30;background:#14161b;display:flex;flex-direction:column}#spaceView[hidden]{display:none}
+.sp-bar{flex:none;display:flex;align-items:center;gap:12px;padding:calc(env(safe-area-inset-top,0px) + 8px) max(12px,env(safe-area-inset-right,0px)) 8px max(12px,env(safe-area-inset-left,0px));background:#fff;border-bottom:3px solid var(--orange)}
+.sp-bar button{flex:none;min-height:40px;padding:0 16px;border:0;border-radius:12px;background:var(--blue);color:#fff;font-weight:700;font-size:15px;cursor:pointer}
+.sp-bar b{font-family:var(--font-display);font-size:17px;color:var(--ink,#1b2330);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.sp-note{margin-left:auto;font-size:13px;color:var(--ink-2)}
+#spFrame{flex:1;width:100%;border:0;background:#fff}body.inspace{overflow:hidden}
+@media (max-width:700px){.sp-note{display:none}.sp-bar b{font-size:15px}}
 #inUI{position:fixed;inset:0;z-index:7;pointer-events:none}
 #inUI .bar{position:absolute;top:calc(env(safe-area-inset-top,0px) + 14px);left:max(16px,env(safe-area-inset-left,0px));right:max(16px,env(safe-area-inset-right,0px));display:flex;gap:10px;align-items:flex-start;flex-wrap:wrap}
 #inUI .ttl{pointer-events:auto;background:var(--card);border-radius:18px;padding:10px 16px;box-shadow:var(--shadow);max-width:min(560px,100%)}
@@ -340,6 +346,7 @@ body.inside #greet,body.paging #greet{display:none}
 
 <nav class="dock"><div class="dock-in" id="dock"></div></nav>
 <div id="refPage" hidden></div>
+<div id="spaceView" hidden><div class="sp-bar"><button id="spBack">← 回到城市</button><b id="spTitle"></b><span class="sp-note">拖曳旋轉 · 點畫面讀照度 · 下方可開關五層光</span></div><iframe id="spFrame" title="分層照明 3D 空間" allow="fullscreen" src="about:blank"></iframe></div>
 <div id="inUI" hidden>
   <div class="bar"><button id="inBack">← 回到城市</button><div class="ttl"><b id="inTitle"></b><small id="inSub"></small></div><div id="inPresets"></div></div>
   <aside id="fixCard" aria-live="polite"></aside>
@@ -905,7 +912,10 @@ addEventListener('resize',resize);resize();
 if(THREE.RectAreaLightUniformsLib)THREE.RectAreaLightUniformsLib.init();
 const IN={active:null,cache:{},saved:null,sel:null,hover:null};
 const OFFICIAL_URL='https://www.dancelight.com.tw/tw/';
-const ENTER={school:'走進教室，抬頭看燈',office:'走進辦公室',shop:'走進店內看嵌燈',outdoor:'走進花園廊道看草皮燈'};
+const ENTER={school:'走進小學教室 · 分層照明',office:'走進木質辦公室 · 分層照明',shop:'走進鮮食超市／商場中庭',outdoor:'走進紅磚合院／港邊步道'};
+const SPACE={school:{t:'學校照明 · 小學教室',s:['classroom']},office:{t:'辦公空間 · 木質辦公室',s:['office']},shop:{t:'商業空間 · 鮮食超市／商場中庭',s:['market','atrium']},outdoor:{t:'戶外空間 · 紅磚合院／港邊步道',s:['courtyard','harbour']}};
+function openSpace(id){const o=SPACE[id];if(!o)return false;endGreet&&GREET.v&&endGreet();userAct&&userAct();const w=$('#spaceView');$('#spTitle').textContent=o.t;$('#spFrame').src='space/index.html?embed=1&only='+o.s.join(',')+'#'+o.s[0];w.hidden=false;document.body.classList.add('inspace');IN.space=id;return true}
+function closeSpace(){if(!IN.space)return;IN.space=null;const w=$('#spaceView');w.hidden=true;$('#spFrame').src='about:blank';document.body.classList.remove('inspace')}
 const NOTE='參數為一般參考值，實際依 CNS 12112 照度標準與案場條件規劃。';
 const FIX={
  classroom:{name:'教室燈（防眩格柵）',desc:'格柵把光收進正下方，學生抬頭也不刺眼，桌面照度更均勻。',specs:[['500 lux','桌面照度建議'],['4000–5000K','上課色溫'],['UGR<19','防眩等級']],ctl:['on','cct','lv']},
@@ -1212,6 +1222,7 @@ function fixCard(f){const c=$('#fixCard');c.classList.toggle('min',!f&&innerWidt
   list.forEach(x=>{const a=b.dataset.a;if(a==='on')x.on=!f.on;if(a==='cct')x.cct=+b.dataset.v;if(a==='lv')x.lv=+b.dataset.v;if(a==='beam')x.angle=+b.dataset.v;applyFix(x)});const keep=all;fixCard(f);if(keep)$('#fcAll').checked=true})}
 function selectFix(f){const prev=IN.sel;IN.sel=f;if(prev)applyFix(prev);if(f)applyFix(f);fixCard(f)}
 function enterInterior(id){
+ if(openSpace(id))return;
  const def=INT[id];if(!def)return;
  if(!IN.cache[id])IN.cache[id]=buildInterior(id);
  IN.saved={pos:camera.position.clone(),tgt:controls.target.clone(),fov:camera.fov};
@@ -1235,14 +1246,14 @@ function goSpot(k,instant){const s=INT[IN.active].spots[k];const p=new THREE.Vec
 function exitInterior(){if(!IN.active)return;IN.active=null;IN.sel=null;document.body.classList.remove('inside');inUI.hidden=true;
  controls.enablePan=true;controls.minDistance=8;controls.maxDistance=85;controls.minPolarAngle=.3;controls.maxPolarAngle=Math.PI*.44;
  camera.fov=IN.saved.fov;camera.updateProjectionMatrix();camera.position.copy(IN.saved.pos);controls.target.copy(IN.saved.tgt)}
-$('#inBack').onclick=exitInterior;
+$('#inBack').onclick=exitInterior;$('#spBack').onclick=closeSpace;addEventListener('keydown',e=>{if(e.key==='Escape'&&IN.space)closeSpace()});
 addEventListener('keydown',e=>{if(e.key==='Escape'&&IN.active)exitInterior()});
 function pickFix(e){const r=canvas.getBoundingClientRect();mouse.set((e.clientX-r.left)/r.width*2-1,-(e.clientY-r.top)/r.height*2+1);ray.setFromCamera(mouse,camera);
  const hits=ray.intersectObjects(IN.scene.children,true);for(const h of hits){if(h.object.userData.fix)return h.object.userData.fix;if(h.object.isMesh&&!h.object.material.transparent)return null}return null}
 canvas.addEventListener('pointermove',e=>{if(!IN.active||e.pointerType!=='mouse')return;IN.hover=pickFix(e);canvas.style.cursor=IN.hover?'pointer':'grab'});
 canvas.addEventListener('pointerup',e=>{if(!IN.active||!IN.down)return;const m=Math.hypot(e.clientX-IN.down[0],e.clientY-IN.down[1]);IN.down=null;if(m<6){const f=pickFix(e);if(f)selectFix(f)}});
 canvas.addEventListener('pointerdown',e=>{if(IN.active)IN.down=[e.clientX,e.clientY]});
-canvas.addEventListener('dblclick',e=>{if(IN.active)return;const i=pick(e);if(i>=0&&INT[D[i].d.id])enterInterior(D[i].d.id)});
+canvas.addEventListener('dblclick',e=>{if(IN.active||IN.space)return;const i=pick(e);if(i>=0&&(SPACE[D[i].d.id]||INT[D[i].d.id]))enterInterior(D[i].d.id)});
 function inLoop(dt,t){
  const sc=IN.scene;if(IN.hover!==IN.lastHover){if(IN.lastHover&&IN.lastHover!==IN.sel)applyFix(IN.lastHover);IN.lastHover=IN.hover;if(IN.hover){IN.hover.lens.emissiveIntensity+=.5}}
  sc.userData.fixtures.forEach(f=>{if(f.pool)f.pool.material.opacity=f.on?.35*f.lv:0;if(f.pool)f.pool.material.color.copy(kColor(f.cct))});
@@ -1321,6 +1332,7 @@ function applyGroup(g,on,t){
 STREET.color=kColor(3000);
 function loop(){
  const dt=Math.min(.05,clk.getDelta()),t=clk.elapsedTime;
+ if(IN.space){requestAnimationFrame(loop);return}
  if(IN.active){inLoop(dt,t);requestAnimationFrame(loop);return}
  night+=(nightT-night)*Math.min(1,dt*2.5);const n=night;
  hemi.color.copy(cHemi[0]).lerp(cHemi[1],n);hemi.groundColor.copy(cGround[0]).lerp(cGround[1],n);hemi.intensity=.5-.26*n;
